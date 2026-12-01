@@ -3,12 +3,21 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Тайный Санта — Общая комната 🎅</title>
+    <title>Тайный Санта для подруг 🎄✨</title>
     <link rel="stylesheet" href="style.css">
 </head>
 <body>
+<!-- Снег на фоне -->
 <canvas id="snow-canvas"></canvas>
 
+<!-- Новогодняя гирлянда сверху -->
+<div class="garland" aria-hidden="true">
+    <span></span><span></span><span></span><span></span><span></span>
+    <span></span><span></span><span></span><span></span><span></span>
+    <span></span><span></span><span></span><span></span><span></span>
+</div>
+
+<!-- Качающийся Санта -->
 <div class="hanging-santa" aria-hidden="true">
     <div class="rope"></div>
     <div class="santa-char">🎅</div>
@@ -17,37 +26,88 @@
 <div class="container">
     <header>
         <h1>🎄 Тайный Санта</h1>
-        <p>Каждый вписывает себя сам — список обновляется у всех</p>
+        <p>Ждём всех 6 подруг — затем открываем тайную жеребьёвку!</p>
     </header>
 
-    <!-- Форма добавления себя -->
-    <section id="join-section" class="card">
+    <!-- ЭКРАН 1: Регистрация участницы -->
+    <section id="register-section" class="card">
+        <h2>1. Регистрация в игре ✨</h2>
+        <p class="subtitle">Укажи своё имя, пожелание к подарку и придумай 4-значный PIN-код, чтобы только ты могла открыть свой результат.</p>
         <div class="input-group">
-            <input type="text" id="name-input" placeholder="Твоё имя" autocomplete="off">
-            <input type="text" id="wish-input" placeholder="Твоё пожелание к подарку" autocomplete="off">
-            <button id="join-btn" class="btn primary">Войти в игру</button>
+            <input type="text" id="name-input" placeholder="Твоё имя (например, Айсулу)" maxlength="24" autocomplete="off">
+            <input type="text" id="wish-input" placeholder="Пожелание к подарку (косметика, книга, свеча...)" maxlength="80" autocomplete="off">
+            <input type="password" id="pin-input" placeholder="Придумай PIN из 4 цифр (например, 1234)" maxlength="4" inputmode="numeric" autocomplete="off">
+            <button id="join-btn" class="btn primary">Зарегистрироваться 🎁</button>
         </div>
     </section>
 
-    <!-- Общий список участников (виден всем) -->
-    <section class="card">
-        <div class="room-header">
-            <h3>Участники в комнате (<span id="count">0</span>)</h3>
-            <button id="reset-btn" class="btn text-btn">Сбросить раунд</button>
+    <!-- ЭКРАН 2: Лобби ожидания (6 человек) и приватный выбор -->
+    <section id="lobby-section" class="card">
+        <div class="lobby-header">
+            <div>
+                <h2>Участницы (<span id="count">0</span> / 6)</h2>
+                <p id="lobby-status" class="status-text">Ожидаем регистрации всех 6 подруг...</p>
+            </div>
+            <button id="reset-room-btn" class="btn text-btn" title="Очистить всю комнату">Сбросить</button>
         </div>
 
-        <ul id="participants-list" class="list"></ul>
+        <!-- Прогресс-бар сбора 6 подруг -->
+        <div class="progress-track">
+            <div id="progress-fill" class="progress-fill" style="width: 0%;"></div>
+        </div>
 
+        <!-- Карточки участниц -->
+        <div id="players-grid" class="players-grid"></div>
+
+        <!-- Кнопка жеребьёвки (активна только когда ровно 6 участниц) -->
         <button id="draw-btn" class="btn accent full-width" disabled>
-            🎁 Провести жеребьевку для всех (нужно минимум 3)
+            🔒 Жеребьёвка откроется, когда соберутся 6 подруг
         </button>
+
+        <!-- Блок проверки PIN и показа ЛИЧНОГО результата -->
+        <div id="secret-modal" class="secret-box hidden">
+            <h3 id="secret-title">Привет!</h3>
+            <div id="pin-check-block">
+                <p class="subtitle">Введи свой 4-значный PIN-код, чтобы увидеть своего получателя:</p>
+                <div class="pin-row">
+                    <input type="password" id="verify-pin-input" placeholder="PIN (4 цифры)" maxlength="4" inputmode="numeric">
+                    <button id="unlock-btn" class="btn primary">Открыть 🔓</button>
+                </div>
+            </div>
+
+            <div id="revealed-target" class="target-card hidden">
+                <span class="target-label">Ты Тайный Санта для:</span>
+                <strong id="target-name" class="target-name">Имя подруги</strong>
+                <p id="target-wish" class="target-wish">Пожелание</p>
+            </div>
+
+            <button id="close-secret-btn" class="btn text-btn" style="margin-top: 12px;">Закрыть окно</button>
+        </div>
+
+        <div class="switch-user-row">
+            <button id="re-register-btn" class="btn text-btn">+ Зарегистрировать ещё одну подругу с этого устройства</button>
+        </div>
     </section>
 
-    <!-- Общий экран результатов (появляется у всех после жеребьевки) -->
-    <section id="board-section" class="card hidden">
-        <h2>Результаты жеребьевки 📋</h2>
-        <p class="subtitle">Общий список пар и пожеланий:</p>
-        <ul id="pairs-board" class="pairs-list"></ul>
+    <!-- ЭКРАН 3: Мини-игра Вордли (Угадай новогоднее слово из 5 букв) -->
+    <section id="wordle-section" class="card">
+        <div class="wordle-header">
+            <div>
+                <h2>❄️ Пока ждёшь подруг: Угадай слово</h2>
+                <p class="subtitle">Новогоднее слово из <strong>5 букв</strong>. У тебя 6 попыток!</p>
+            </div>
+            <button id="new-word-btn" class="btn secondary-sm">Новое слово 🔄</button>
+        </div>
+
+        <div class="legend">
+            <span><i class="dot green"></i> На своём месте</span>
+            <span><i class="dot yellow"></i> Не на своём месте</span>
+            <span><i class="dot gray"></i> Нет в слове</span>
+        </div>
+
+        <div id="wordle-board" class="wordle-board"></div>
+        <p id="wordle-message" class="wordle-message"></p>
+        <div id="wordle-keyboard" class="wordle-keyboard"></div>
     </section>
 </div>
 
