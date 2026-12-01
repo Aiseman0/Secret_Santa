@@ -118,7 +118,10 @@ function animateCanvas() {
     requestAnimationFrame(animateCanvas);
 }
 
-window.addEventListener('resize', initSnow);
+window.addEventListener('resize', () => {
+    if (window.innerWidth !== width) initSnow();
+    else height = canvas.height = window.innerHeight;
+});
 initSnow();
 animateCanvas();
 
@@ -349,10 +352,15 @@ newRoomBtn.addEventListener('click', () => {
     location.search = '?room=' + id;
 });
 
+if (navigator.share) copyBtn.textContent = 'Поделиться';
 copyBtn.addEventListener('click', async () => {
+    if (navigator.share) {
+        try { await navigator.share({ title: 'Тайный Санта 🎄', url: shareInput.value }); return; }
+        catch (e) { if (e.name === 'AbortError') return; }
+    }
     try { await navigator.clipboard.writeText(shareInput.value); copyBtn.textContent = 'Скопировано ✓'; }
     catch (e) { shareInput.select(); }
-    setTimeout(() => copyBtn.textContent = 'Копировать', 1800);
+    setTimeout(() => copyBtn.textContent = navigator.share ? 'Поделиться' : 'Копировать', 1800);
 });
 
 function escapeHtml(str) {
@@ -363,6 +371,7 @@ function escapeHtml(str) {
 
 fetchRoom(true);
 setInterval(fetchRoom, 3000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) fetchRoom(); });
 
 // ================= МИНИ-ИГРА «УГАДАЙ СЛОВО» =================
 const WORDS = [
