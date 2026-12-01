@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Тайный Санта — Общая комната 🎅</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="snow-canvas"></canvas>
+
+<div class="hanging-santa" aria-hidden="true">
+    <div class="rope"></div>
+    <div class="santa-char">🎅</div>
+</div>
+
+<div class="container">
+    <header>
+        <h1>🎄 Тайный Санта</h1>
+        <p>Каждый вписывает себя сам — список обновляется у всех</p>
+    </header>
+
+    <!-- Форма добавления себя -->
+    <section id="join-section" class="card">
+        <div class="input-group">
+            <input type="text" id="name-input" placeholder="Твоё имя" autocomplete="off">
+            <input type="text" id="wish-input" placeholder="Твоё пожелание к подарку" autocomplete="off">
+            <button id="join-btn" class="btn primary">Войти в игру</button>
+        </div>
+    </section>
+
+    <!-- Общий список участников (виден всем) -->
+    <section class="card">
+        <div class="room-header">
+            <h3>Участники в комнате (<span id="count">0</span>)</h3>
+            <button id="reset-btn" class="btn text-btn">Сбросить раунд</button>
+        </div>
+
+        <ul id="participants-list" class="list"></ul>
+
+        <button id="draw-btn" class="btn accent full-width" disabled>
+            🎁 Провести жеребьевку для всех (нужно минимум 3)
+        </button>
+    </section>
+
+    <!-- Общий экран результатов (появляется у всех после жеребьевки) -->
+    <section id="board-section" class="card hidden">
+        <h2>Результаты жеребьевки 📋</h2>
+        <p class="subtitle">Общий список пар и пожеланий:</p>
+        <ul id="pairs-board" class="pairs-list"></ul>
+    </section>
+</div>
+
+<script src="script.js"></script>
+</body>
+</html>
