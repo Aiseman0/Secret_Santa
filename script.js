@@ -125,7 +125,7 @@ animateCanvas();
 // ================= ТАЙНЫЙ САНТА =================
 const $ = id => document.getElementById(id);
 const registerSection = $('register-section'), nameInput = $('name-input'), wishInput = $('wish-input'),
-    pinInput = $('pin-input'), joinBtn = $('join-btn'), countSpan = $('count'),
+    pinInput = $('pin-input'), pin2Input = $('pin2-input'), joinBtn = $('join-btn'), countSpan = $('count'),
     lobbyStatus = $('lobby-status'), progressFill = $('progress-fill'), playersGrid = $('players-grid'),
     drawBtn = $('draw-btn'), newRoomBtn = $('new-room-btn'), reRegisterBtn = $('re-register-btn'),
     secretModal = $('secret-modal'), secretTitle = $('secret-title'), pinCheckBlock = $('pin-check-block'),
@@ -140,6 +140,7 @@ let showRegister = false;
 let activePlayer = null;
 let lastSig = null;
 let loadError = '';
+let drawing = false;
 
 shareInput.value = location.href;
 
@@ -151,16 +152,19 @@ async function fetchRoom(force) {
         const res = await fetch(roomUrl(''), { cache: 'no-store' });
         if (!res.ok) throw Object.assign(new Error('HTTP ' + res.status), { status: res.status });
         const data = (await res.json()) || {};
+        const recovered = !!loadError;
         loadError = '';
         const sig = JSON.stringify(data);
-        if (sig === lastSig && !force) return;
+        if (sig === lastSig && !force && !recovered) return;
         lastSig = sig;
         room = { players: data.players || {}, draw: data.draw || null };
     } catch (e) {
         console.error(e);
         loadError = e.status === 401 || e.status === 403
             ? 'База закрыта правилами Firebase. Опубликуй файл database.rules.json (см. инструкцию).'
-            : 'Нет связи с базой. Проверь интернет и адрес DB в script.js.';
+            : e.status === 404
+                ? 'База не найдена. Проверь, что адрес DB в script.js совпадает с адресом в Firebase.'
+                : 'Нет связи с базой. Проверь интернет и адрес DB в script.js.';
     }
     render();
 }
@@ -202,6 +206,7 @@ function render() {
         playersGrid.appendChild(chip);
     });
 
+    if (drawing) return;
     drawBtn.disabled = count !== MAX || drawn || !!loadError;
     drawBtn.textContent = count < MAX
         ? `🔒 Жеребьёвка откроется при 6 участницах (${count}/6)`
@@ -227,11 +232,13 @@ joinBtn.addEventListener('click', async () => {
 
     if (!window.crypto || !crypto.subtle) return alert('Открой сайт по https-ссылке (например, GitHub Pages): иначе шифрование не работает.');
     if (!name) return alert('Введи своё имя!');
-    if (pin.length < 4) return alert('Секретный код должен быть минимум из 4 символов.');
+    if (pin.length < 6) return alert('Секретный код должен быть минимум из 6 символов.');
+    if (pin !== pin2Input.value) return alert('Коды не совпадают. Введи один и тот же код два раза.');
 
     setBusy(joinBtn, 'Создаю ключи... ⏳');
     try {
         await fetchRoom(true);
+        if (loadError) return alert(loadError);
         if (room.draw) return alert('Жеребьёвка уже проведена, регистрация закрыта.');
         if (playerList().some(p => p.name.toLowerCase() === name.toLowerCase())) return alert('Подруга с таким именем уже есть!');
 
@@ -247,7 +254,7 @@ joinBtn.addEventListener('click', async () => {
         mySlot = slot;
         localStorage.setItem(LS_KEY, slot);
         showRegister = false;
-        nameInput.value = wishInput.value = pinInput.value = '';
+        nameInput.value = wishInput.value = pinInput.value = pin2Input.value = '';
         await fetchRoom(true);
     } catch (e) {
         console.error(e);
@@ -258,21 +265,26 @@ joinBtn.addEventListener('click', async () => {
 });
 
 drawBtn.addEventListener('click', async () => {
-    await fetchRoom(true);
-    if (playerList().length !== MAX || room.draw) return;
+    if (!window.crypto || !crypto.subtle) return alert('Открой сайт по https-ссылке: иначе шифрование не работает.');
     if (!confirm('Провести жеребьёвку? После этого изменить участниц будет нельзя.')) return;
 
-    setBusy(drawBtn, 'Тянем жребий... ⏳');
+    drawing = true;
+    drawBtn.disabled = true;
+    drawBtn.textContent = 'Тянем жребий... ⏳';
     try {
+        await fetchRoom(true);
+        if (loadError) return alert(loadError);
+        if (room.draw) return alert('Жеребьёвку уже провёл кто-то другой. Нажми на своё имя.');
+        if (playerList().length !== MAX) return alert(`Нужно ровно ${MAX} участниц.`);
         const results = await makeDraw(room.players);
         const res = await fetch(roomUrl('draw'), { method: 'PUT', body: JSON.stringify({ results, at: Date.now() }) });
-        if (!res.ok) alert('Жеребьёвку уже провёл кто-то другой — обновляю страницу.');
-        else launchConfetti();
+        if (res.ok) launchConfetti();
+        else alert('Жеребьёвка не сохранилась. Возможно, её уже провёл кто-то другой.');
     } catch (e) {
         console.error(e);
         alert('Ошибка жеребьёвки. Попробуй ещё раз.');
     } finally {
-        drawBtn.disabled = false;
+        drawing = false;
         await fetchRoom(true);
     }
 });
@@ -289,16 +301,18 @@ function openSecretModal(player) {
 }
 
 unlockBtn.addEventListener('click', async () => {
-    if (!activePlayer) return;
+    const player = activePlayer;
+    if (!player) return;
     const pin = verifyPinInput.value;
-    const cipher = room.draw && room.draw.results && room.draw.results[activePlayer.slot];
+    const cipher = room.draw && room.draw.results && room.draw.results[player.slot];
     if (!cipher) return alert('Результат не найден. Обнови страницу.');
 
     setBusy(unlockBtn, '...');
     try {
-        const receiverSlot = await decryptMine(activePlayer, pin, cipher);
+        const receiverSlot = await decryptMine(player, pin, cipher);
         const target = room.players[receiverSlot];
         if (!target) throw new Error('no target');
+        if (activePlayer !== player) return; // окно закрыли или открыли другую карточку
         pinCheckBlock.classList.add('hidden');
         targetName.textContent = target.name;
         targetWish.textContent = `Пожелание: ${target.wish}`;
@@ -315,7 +329,16 @@ unlockBtn.addEventListener('click', async () => {
 closeSecretBtn.addEventListener('click', () => {
     secretModal.classList.add('hidden');
     revealedTarget.classList.add('hidden');
+    targetName.textContent = targetWish.textContent = verifyPinInput.value = '';
     activePlayer = null;
+});
+
+// Enter в полях ввода
+[nameInput, wishInput, pinInput, pin2Input].forEach(el => el.addEventListener('keydown', e => {
+    if (e.key === 'Enter' && !joinBtn.disabled) joinBtn.click();
+}));
+verifyPinInput.addEventListener('keydown', e => {
+    if (e.key === 'Enter' && !unlockBtn.disabled) unlockBtn.click();
 });
 
 reRegisterBtn.addEventListener('click', () => { showRegister = true; render(); });
@@ -484,7 +507,7 @@ function submitGuess() {
 
 document.addEventListener('keydown', e => {
     const tag = document.activeElement && document.activeElement.tagName;
-    if (tag === 'INPUT' || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (tag === 'INPUT' || (tag === 'BUTTON' && e.key === 'Enter') || e.ctrlKey || e.metaKey || e.altKey) return;
     const key = e.key.toUpperCase();
     if (key === 'BACKSPACE' || key === 'ENTER' || /^[А-ЯЁ]$/.test(key)) {
         e.preventDefault();

@@ -29,11 +29,12 @@
     <!-- 1. Регистрация -->
     <section id="register-section" class="card">
         <h2>1. Регистрация в игре ✨</h2>
-        <p class="subtitle">Укажи имя, пожелание к подарку и секретный код (минимум 4 символа, лучше длиннее). Код нигде не хранится, поэтому запомни его: без него результат не открыть.</p>
+        <p class="subtitle">Укажи имя, пожелание к подарку и секретный код (минимум 6 символов). Код нигде не хранится, поэтому запомни его: без него результат не открыть.</p>
         <div class="input-group">
             <input type="text" id="name-input" placeholder="Твоё имя (например, Айсулу)" maxlength="24" autocomplete="off">
             <input type="text" id="wish-input" placeholder="Пожелание к подарку (косметика, книга, свеча...)" maxlength="80" autocomplete="off">
-            <input type="password" id="pin-input" placeholder="Секретный код (от 4 символов)" maxlength="32" autocomplete="new-password">
+            <input type="password" id="pin-input" placeholder="Секретный код (от 6 символов)" maxlength="32" autocomplete="new-password">
+            <input type="password" id="pin2-input" placeholder="Повтори секретный код" maxlength="32" autocomplete="new-password">
             <button id="join-btn" class="btn primary">Зарегистрироваться 🎁</button>
         </div>
     </section>
@@ -59,7 +60,7 @@
         <div id="secret-modal" class="secret-box hidden">
             <h3 id="secret-title">Привет!</h3>
             <div id="pin-check-block">
-                <p class="subtitle">Введи свой секретный код, чтобы увидеть, кому ты дарищь подарок:</p>
+                <p class="subtitle">Введи свой секретный код, чтобы увидеть, кому ты даришь подарок:</p>
                 <div class="pin-row">
                     <input type="password" id="verify-pin-input" placeholder="Код" maxlength="32" autocomplete="off">
                     <button id="unlock-btn" class="btn primary">Открыть 🔓</button>
