@@ -23,7 +23,7 @@
 <div class="container">
     <header>
         <h1>🎄 Тайный Санта</h1>
-        <p>Ждём всех 6 подруг — затем открываем тайную жеребьёвку!</p>
+        <p>Ждём всех <span class="max-count">6</span> подруг — затем открываем тайную жеребьёвку!</p>
     </header>
 
     <!-- 1. Регистрация -->
@@ -43,7 +43,7 @@
     <section id="lobby-section" class="card">
         <div class="lobby-header">
             <div>
-                <h2>Участницы (<span id="count">0</span> / 6)</h2>
+                <h2>Участницы (<span id="count">0</span> / <span class="max-count">6</span>)</h2>
                 <p id="lobby-status" class="status-text">Загружаем комнату...</p>
             </div>
             <button id="new-room-btn" class="btn text-btn" title="Начать новую игру в новой комнате">Новая игра</button>
@@ -55,7 +55,7 @@
 
         <div id="players-grid" class="players-grid"></div>
 
-        <button id="draw-btn" class="btn accent full-width" disabled>🔒 Жеребьёвка откроется, когда соберутся 6 подруг</button>
+        <button id="draw-btn" class="btn accent full-width" disabled>🔒 Жеребьёвка откроется, когда соберутся все подруги</button>
 
         <div id="secret-modal" class="secret-box hidden">
             <h3 id="secret-title">Привет!</h3>

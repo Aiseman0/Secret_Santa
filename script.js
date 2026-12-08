@@ -1,7 +1,10 @@
 // ================= НАСТРОЙКИ =================
 const DB = 'https://secret-santa-game-d39fc-default-rtdb.firebaseio.com'; // без слэша на конце
-const MAX = 6;
-const SLOTS = ['p1', 'p2', 'p3', 'p4', 'p5', 'p6'];
+// Число участниц берётся из ссылки: ...?room=family&n=7 (по умолчанию 6, можно от 3 до 20)
+const N = parseInt(new URLSearchParams(location.search).get('n'), 10);
+const MAX = N >= 3 && N <= 20 ? N : 6;
+const SLOTS = Array.from({ length: MAX }, (_, i) => 'p' + (i + 1));
+document.querySelectorAll('.max-count').forEach(el => el.textContent = MAX);
 // Комната берётся из ссылки: ...index.html?room=new2026 (по умолчанию "girls")
 const ROOM = (new URLSearchParams(location.search).get('room') || 'girls')
     .toLowerCase().replace(/[^a-z0-9_-]/g, '').slice(0, 40) || 'girls';
@@ -148,7 +151,7 @@ let drawing = false;
 shareInput.value = location.href;
 
 const playerList = () => Object.entries(room.players)
-    .map(([slot, p]) => ({ slot, ...p })).sort((a, b) => a.slot.localeCompare(b.slot));
+    .map(([slot, p]) => ({ slot, ...p })).sort((a, b) => a.slot.localeCompare(b.slot, undefined, { numeric: true }));
 
 async function fetchRoom(force) {
     try {
@@ -191,7 +194,7 @@ function render() {
         lobbyStatus.textContent = `Ждём ещё ${MAX - count} из ${MAX}...`;
         lobbyStatus.style.color = '#f59e0b';
     } else if (!drawn) {
-        lobbyStatus.textContent = 'Все 6 подруг в сборе! Можно запускать жеребьёвку 🎉';
+        lobbyStatus.textContent = `Все подруги в сборе (${MAX})! Можно запускать жеребьёвку 🎉`;
         lobbyStatus.style.color = '#34d399';
     } else {
         lobbyStatus.textContent = 'Жеребьёвка проведена! Нажми на своё имя и введи свой код 🎁';
@@ -212,8 +215,8 @@ function render() {
     if (drawing) return;
     drawBtn.disabled = count !== MAX || drawn || !!loadError;
     drawBtn.textContent = count < MAX
-        ? `🔒 Жеребьёвка откроется при 6 участницах (${count}/6)`
-        : !drawn ? '🎁 Провести тайную жеребьёвку для 6 подруг!'
+        ? `🔒 Жеребьёвка откроется при ${MAX} участницах (${count}/${MAX})`
+        : !drawn ? `🎁 Провести тайную жеребьёвку для ${MAX} подруг!`
         : '✅ Жеребьёвка завершена — нажми на своё имя выше';
 }
 
@@ -347,9 +350,12 @@ verifyPinInput.addEventListener('keydown', e => {
 reRegisterBtn.addEventListener('click', () => { showRegister = true; render(); });
 
 newRoomBtn.addEventListener('click', () => {
-    if (!confirm('Начать новую игру? Откроется новая пустая комната с новой ссылкой (старая останется как есть).')) return;
+    const answer = prompt('Новая игра откроется в новой комнате (старая останется как есть). Сколько будет участниц? (от 3 до 20)', MAX);
+    if (answer === null) return;
+    const n = Number(answer.trim());
+    if (!Number.isInteger(n) || n < 3 || n > 20) return alert('Введи число от 3 до 20.');
     const id = 'g' + Math.random().toString(36).slice(2, 8);
-    location.search = '?room=' + id;
+    location.search = `?room=${id}&n=${n}`;
 });
 
 if (navigator.share) copyBtn.textContent = 'Поделиться';
